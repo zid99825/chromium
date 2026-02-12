@@ -19,7 +19,8 @@ namespace version_info {
 
 #if BUILDFLAG(IS_ANDROID)
 std::string_view GetVersionNumber() {
-  return base::android::apk_info::package_version_name();
+  // return base::android::apk_info::package_version_name();
+  return PRODUCT_VERSION;
 }
 #endif
 

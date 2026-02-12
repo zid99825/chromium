@@ -284,9 +284,14 @@ public class AwTestContainerView extends FrameLayout {
 
     public static class RoutingDrawFnAccess implements AwDrawFnImpl.DrawFnAccess {
         private HardwareView mHardwareView;
+        private HardwareWrapper mHardwareWrapper;
 
         public void setHardwareView(HardwareView hardwareView) {
             mHardwareView = hardwareView;
+        }
+
+		public void setHardwareWarpper(HardwareWrapper hardwareWrapper) {
+            mHardwareWrapper = hardwareWrapper;
         }
 
         @Override

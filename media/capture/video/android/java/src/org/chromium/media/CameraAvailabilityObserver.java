@@ -5,6 +5,7 @@
 package org.chromium.media;
 
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.hardware.camera2.CameraManager;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -41,6 +42,7 @@ class CameraAvailabilityObserver extends CameraManager.AvailabilityCallback {
         synchronized (mNativeCameraAvailabilityObserverLock) {
             mNativeCameraAvailabilityObserver = nativeCameraAvailabilityObserver;
         }
+
         mCameraManager =
                 (CameraManager)
                         ContextUtils.getApplicationContext()
@@ -53,12 +55,22 @@ class CameraAvailabilityObserver extends CameraManager.AvailabilityCallback {
     /** Starts observing camera availability changes. */
     @CalledByNative
     public void startObservation() {
+        PackageManager pm = ContextUtils.getApplicationContext().getPackageManager();
+        if (!pm.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) {
+            // If the device has no camera, we don't need to observe camera availability changes.
+            return;
+        }
         mCameraManager.registerAvailabilityCallback(this, mObservationThreadHandler);
     }
 
     /** Stops observing camera availability changes. */
     @CalledByNative
     public void stopObservation() {
+        PackageManager pm = ContextUtils.getApplicationContext().getPackageManager();
+        if (!pm.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) {
+            // If the device has no camera, we don't need to observe camera availability changes.
+            return;
+        }
         synchronized (mNativeCameraAvailabilityObserverLock) {
             mNativeCameraAvailabilityObserver = 0;
         }

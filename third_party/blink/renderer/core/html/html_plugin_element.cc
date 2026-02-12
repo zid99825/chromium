@@ -773,6 +773,11 @@ bool HTMLPlugInElement::LoadPlugin(const KURL& url,
   }
 
   LocalFrame* frame = GetDocument().GetFrame();
+
+  if (MIMETypeRegistry::IsHBBTvMIMEType(mime_type)) {
+    frame->GetSettings()->SetPluginsEnabled(true);
+  }
+
   if (!frame->Loader().AllowPlugins())
     return false;
 

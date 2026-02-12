@@ -12,7 +12,7 @@ template("system_webview_bundle") {
     command_line_flags_file = "webview-command-line"
     if (!is_java_debug) {
       proguard_enabled = true
-      repackage_classes = "WV"
+      #repackage_classes = "WV"
     }
 
     # TODO(crbug.com/41486995): Set this back to true once split translations

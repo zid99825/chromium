@@ -21,4 +21,5 @@ enum LayerType {
   kNinePatchThumbScrollbar,
   kVideo,
   kViewTransitionContent,
+  kHBB
 };

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!-- Copyright 2013 The Chromium Authors
+
+  Use of this source code is governed by a BSD-style license that can be
+  found in the LICENSE file.
+-->
+
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="cn.com.dragontec.webview">
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+  <uses-permission android:name="android.permission.WAKE_LOCK"/>
+  <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
+  <uses-permission android:name="android.permission.RECORD_AUDIO" />
+  <uses-permission android:name="android.permission.RECORD_VIDEO" />
+  <uses-permission android:name="android.permission.CAMERA" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+
+  <!-- Kerberos authentication -->
+  <uses-permission android:name="android.permission.GET_ACCOUNTS" />
+  <uses-permission android:name="android.permission.USE_CREDENTIALS" />
+
+  <!-- Features related to permissions we request. -->
+  <!-- android.permission.CAMERA -->
+  <uses-feature android:name="android.hardware.camera" android:required="false" />
+  <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+  <!-- android.permission.RECORD_AUDIO -->
+  <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
+  <queries>
+    <intent>
+      <action android:name="org.chromium.net.test.EMBEDDED_TEST_SERVER_SERVICE" />
+    </intent>
+  </queries>
+
+  <application
+      android:hardwareAccelerated="true"
+      android:networkSecurityConfig="@xml/network_security_config">
+
+    <!-- Some tests require 3 sandboxed services -->
+    <service android:name="org.chromium.content.app.SandboxedProcessService0"
+             android:process=":sandboxed_process0"
+             android:isolatedProcess="true"
+             android:exported="false" />
+    <service android:name="org.chromium.content.app.SandboxedProcessService1"
+             android:process=":sandboxed_process1"
+             android:isolatedProcess="true"
+             android:exported="false" />
+    <meta-data android:name="org.chromium.content.browser.NUM_PRIVILEGED_SERVICES"
+               android:value="0"/>
+    <!-- JS Execution Sandbox -->
+    <service android:name="org.chromium.android_webview.js_sandbox.service.JsSandboxService0"
+             android:process=":js_sandboxed_process0"
+             android:isolatedProcess="true"
+             android:exported="false" />
+  </application>
+</manifest>

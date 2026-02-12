@@ -221,7 +221,7 @@ template("system_webview_apk_or_module_tmpl") {
     if (!_omit_dex && !is_java_debug) {
       proguard_enabled = true
       if (!_is_bundle_module) {
-        repackage_classes = "WV"
+      #  repackage_classes = "WV"
       }
       if (!defined(proguard_configs)) {
         proguard_configs = []

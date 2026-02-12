@@ -1,0 +1,137 @@
+# Copyright 2015 The Chromium Authors
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+import("//android_webview/system_webview_apk_tmpl.gni")
+import("//android_webview/variables.gni")
+import("//dt/shared.gni")
+import("//build/config/android/rules.gni")
+import("//build/config/python.gni")
+import("//device/vr/buildflags/buildflags.gni")
+import("//third_party/jni_zero/jni_zero.gni")
+import("//tools/grit/repack.gni")
+import("//build/config/android/rules.gni")
+
+group("dt") {
+  deps = [
+    ":dt_webview_apk",
+  ]
+}
+
+base_dt_webview_apk("dt_webview_apk") {
+  deps = [
+    # Note: you probably don't want to add any more deps here. This is the
+    # upstream instantiation of 'dt_webview_apk', however
+    # there is also another instance of 'dt_webview_apk'
+    # defined in downstream code.
+    # * If you need to add deps to the AW test runner, then add the dep to
+    #   "dt_webview_apk" in //dt/shared.gni.
+    # * If you need to add deps for the actual javatest code, then add the dep
+    #   to "dt_webview_apk" in the current file.
+    # * You should only add a dep here if the testrunner depends on the target
+    #   AND you want to provide a different implementation for the downstream
+    #   vs. upstream instantiations of 'dt_webview_apk'.
+    #   PlatformServiceBridge is the typical example for when you want this.
+  ]
+
+  apk_name = "WebViewDT"
+}
+
+android_resources("dt_webview_apk_resources") {
+  sources = [
+    "shell/res/values/config.xml",
+    "shell/res/xml/network_security_config.xml",
+  ]
+}
+
+android_assets("dt_webview_apk_assets") {
+  disable_compression = true
+  deps = [
+    "//android_webview:pak_file_assets",
+    "//gin:v8_snapshot_assets",
+    "//third_party/icu:icu_assets",
+  ]
+
+  sources = [
+  ]
+}
+
+generate_jni("draw_fn_impl_jni_headers") {
+  sources =
+      [ "shell/src/cn/com/dragontec/webview/ContextManager.java" ]
+}
+
+android_library("draw_fn_impl_java") {
+  sources =
+      [ "shell/src/cn/com/dragontec/webview/ContextManager.java" ]
+  srcjar_deps = [ ":draw_fn_impl_jni_headers" ]
+  deps = [ 
+    "//base:base_java",
+    "//third_party/jni_zero:jni_zero_java",
+  ]
+}
+
+shared_library_with_jni("libdtwebviewchromium") {
+  sources = [
+    "shell/src/draw_fn/allocator.cc",
+    "shell/src/draw_fn/allocator.h",
+    "shell/src/draw_fn/context_manager.cc",
+    "shell/src/draw_fn/context_manager.h",
+    "shell/src/draw_fn/overlays_manager.cc",
+    "shell/src/draw_fn/overlays_manager.h",
+  ]
+  ldflags = [ "-Wl,-shared,-Bsymbolic" ]
+  deps = [
+    ":draw_fn_impl_jni_headers",
+    ":test_support",
+    "//android_webview",
+    "//android_webview/browser/gfx",
+    "//android_webview/lib:webview_entry_point",
+    "//android_webview/public",
+    "//base",
+    "//gpu/vulkan",
+    "//gpu/vulkan/init",
+    "//ui/gl",
+  ]
+  libs = [ "android" ]
+  configs -= [ "//build/config/android:hide_all_but_jni_onload" ]
+  configs += [ "//build/config/android:hide_all_but_jni" ]
+  java_targets = [ ":base_dt_webview_java" ]
+  remove_uncalled_jni = true
+}
+
+android_library("base_dt_webview_java") {
+  sources = [
+    "//dt/shell/src/cn/com/dragontec/webview/AwDTContainerView.java",
+    "//dt/shell/src/cn/com/dragontec/webview/AwDTResourceProvider.java",
+    "//dt/shell/src/cn/com/dragontec/webview/NullContentsClient.java"
+  ]
+
+  deps = [
+    ":draw_fn_impl_java",
+    ":dt_webview_apk_resources",
+    "//android_webview:android_webview_java",
+    "//base:base_java",
+    "//components/embedder_support/android:util_java",
+    "//components/policy/android:policy_java",
+    "//content/public/android:content_java",
+    "//net/android:net_java",
+    "//third_party/androidx:androidx_annotation_annotation_java",
+    "//third_party/androidx:androidx_core_core_java",
+    "//ui/android:ui_java",
+    "//ui/android:ui_no_recycler_view_java",
+    "//url:url_java",
+  ]
+
+  resources_package = "cn.com.dragontec.webview"
+}
+
+source_set("test_support") {
+  sources = [
+    "//android_webview/browser/gfx/test/fake_hwui_gl_context.cc",
+    "//android_webview/browser/gfx/test/fake_hwui_gl_context.h",
+  ]
+
+  deps = [ "//base" ]
+}
+

@@ -386,7 +386,9 @@ bool VariationsFieldTrialCreator::SetUpFieldTrials(
   // Enable the production runtime mutable features.
   platform_field_trials->EnableRuntimeMutableFeatures(feature_list.get());
 
-  feature_list->SetVariationCountry(GetPermanentConsistencyCountry());
+  if (permanent_consistency_country_initialized_) {
+    feature_list->SetVariationCountry(GetPermanentConsistencyCountry());
+  }
   base::FeatureList::SetInstance(std::move(feature_list));
 
   GetSeedStore()->AllowToPurgeSeedsDataFromMemory();

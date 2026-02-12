@@ -89,6 +89,8 @@ const char* LayerTypeAsString(mojom::LayerType type) {
       return "cc::VideoLayerImpl";
     case mojom::LayerType::kViewTransitionContent:
       return "cc::ViewTransitionContentLayerImpl";
+    case mojom::LayerType::kHBB:
+      return "cc::HbbLayerImpl";
   }
 }
 

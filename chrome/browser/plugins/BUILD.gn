@@ -87,7 +87,6 @@ source_set("impl") {
     deps += [
       "//chrome/browser:browser_process",
       "//chrome/browser/content_settings:content_settings_factory",
-      "//chrome/browser/extensions",
       "//chrome/browser/infobars",
       "//components/component_updater",
       "//components/content_settings/core/browser",
@@ -96,12 +95,6 @@ source_set("impl") {
       "//components/keyed_service/content",
       "//components/metrics_services_manager",
       "//components/pref_registry",
-      "//extensions/browser",
-      "//extensions/browser/mime_handler",
-      "//extensions/browser/mime_handler:mime_handler_page",
-      "//extensions/browser/mime_handler:mime_handler_registry",
-      "//extensions/browser/mime_handler:stream_container",
-      "//extensions/common",
       "//mojo/public/cpp/bindings",
       "//pdf:features",
       "//services/metrics/public/cpp:ukm_builders",
@@ -109,6 +102,18 @@ source_set("impl") {
       "//ui/base",
       "//url",
     ]
+
+    if (!is_android) {
+      deps += [
+        "//chrome/browser/extensions",
+        "//extensions/browser",
+        "//extensions/browser/mime_handler",
+        "//extensions/browser/mime_handler:mime_handler_page",
+        "//extensions/browser/mime_handler:mime_handler_registry",
+        "//extensions/browser/mime_handler:stream_container",
+        "//extensions/common",
+      ]
+    }
   }
 
   if (enable_plugins || is_android) {

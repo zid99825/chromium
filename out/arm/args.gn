@@ -1,0 +1,51 @@
+# Build arguments go here.
+# See "gn args <out_dir> --list" for available build arguments.
+target_os = "android"
+target_cpu = "arm"
+
+is_official_build = true
+is_debug = false
+enable_proguard_obfuscation = false
+
+# ========== Symbols ==========
+symbol_level = 0
+blink_symbol_level = 0
+v8_symbol_level = 0
+
+# ========== Optimization ==========
+use_thin_lto = true
+#v8_enable_lite_mode = true
+use_lld = true
+
+# ========== Feature Control ==========
+enable_ipc_logging = false
+enable_vr = false
+enable_cardboard = false
+enable_openxr = false
+enable_arcore = false
+#safe_browsing_mode = 0 #build failed
+enable_media_remoting = false
+enable_remoting = false
+enable_plugins = true
+enable_pdf = false
+#enable_printing = false
+disable_fieldtrial_testing_config = true
+
+# ========== Android Specifics ==========
+update_android_aar_prebuilts = true
+
+# ========== Security/Stability ==========
+treat_warnings_as_errors = false
+fatal_linker_warnings = false
+dcheck_always_on = false
+v8_dcheck_always_on = false
+backup_ref_ptr_extra_oob_checks = true
+enable_backup_ref_ptr_support = true
+
+proprietary_codecs = true
+ffmpeg_branding = "Chrome"
+
+use_official_google_api_keys = false
+google_api_key = ""
+google_default_client_id = ""
+google_default_client_secret = ""

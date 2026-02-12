@@ -256,4 +256,9 @@ bool MIMETypeRegistry::IsPlainTextMIMEType(const String& mime_type) {
            EqualIgnoringAsciiCase(mime_type, "text/xsl"));
 }
 
+bool MIMETypeRegistry::IsHBBTvMIMEType(const String& mime_type) {
+  return EqualIgnoringAsciiCase(mime_type, "video/x-iptvf-broadcast") ||
+        EqualIgnoringAsciiCase(mime_type, "video/x-arib2-broadcast");
+}
+
 }  // namespace blink

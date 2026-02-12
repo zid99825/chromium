@@ -88,10 +88,12 @@ public class AudioFocusDelegate implements AudioManager.OnAudioFocusChangeListen
     @CalledByNative
     private boolean requestAudioFocus(boolean transientFocus) {
         assert ThreadUtils.runningOnUiThread();
-        mFocusType =
-                transientFocus
-                        ? AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
-                        : AudioManager.AUDIOFOCUS_GAIN;
+        // mFocusType =
+        //         transientFocus
+        //                 ? AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
+        //                 : AudioManager.AUDIOFOCUS_GAIN;
+        mFocusType = AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK;
+                
         return requestAudioFocusInternal();
     }
 

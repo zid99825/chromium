@@ -30,6 +30,7 @@
 #include "cc/debug/layer_tree_debug_state.h"
 #include "cc/debug/rendering_stats_instrumentation.h"
 #include "cc/input/browser_controls_offset_manager.h"
+#include "cc/layers/hbb_layer_impl.h"
 #include "cc/layers/layer_impl.h"
 #include "cc/layers/mirror_layer_impl.h"
 #include "cc/layers/nine_patch_layer_impl.h"
@@ -219,10 +220,15 @@ base::expected<void, std::string> CreateLayer(
       break;
     }
 
+    case cc::mojom::LayerType::kHBB:
+      layer = cc::HbbLayerImpl::Create(&tree, id);
+      break;
+
     case cc::mojom::LayerType::kHeadsUpDisplay:
     case cc::mojom::LayerType::kPicture:
     case cc::mojom::LayerType::kVideo:
       return base::unexpected("Invalid LayerType for CreateLayer.");
+    
   }
   return base::ok();
 }
@@ -1154,6 +1160,11 @@ base::expected<void, std::string> UpdateLayer(const mojom::Layer& wire,
         RETURN_IF_FALSE(!general.layer_extra,
                         "Unexpected layer_extra for SolidColorLayerImpl");
         break;
+      case cc::mojom::LayerType::kHBB:
+        RETURN_IF_FALSE(!general.layer_extra,
+                        "Unexpected layer_extra for HBBLayerImpl");
+        break;
+        
     }
   }
 
