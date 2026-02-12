@@ -118,6 +118,8 @@ class PLATFORM_EXPORT MIMETypeRegistry {
 
   // Checks to see if a mime type is suitable for being loaded as plain text.
   static bool IsPlainTextMIMEType(const String& mime_type);
+
+  static bool IsHBBTvMIMEType(const String& mime_type);
 };
 
 }  // namespace blink

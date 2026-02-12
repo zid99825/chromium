@@ -21,6 +21,7 @@
 #include "base/android/library_loader/library_prefetcher.h"
 #include "base/command_line.h"
 #include "base/i18n/rtl.h"
+#include "base/logging.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/strings/string_util.h"
 #include "base/task/thread_pool.h"
@@ -37,6 +38,7 @@
 #include "content/public/common/url_constants.h"
 #include "content/public/renderer/render_frame.h"
 #include "content/public/renderer/render_thread.h"
+#include "content/renderer/hbb/hbb_web_plugin.h"
 #include "ipc/ipc_sync_channel.h"
 #include "mojo/public/cpp/bindings/binder_map.h"
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_provider.h"
@@ -48,6 +50,9 @@
 #include "third_party/blink/public/web/web_frame.h"
 #include "third_party/blink/public/web/web_local_frame.h"
 #include "third_party/blink/public/web/web_navigation_type.h"
+#include "third_party/blink/public/web/web_plugin.h"
+#include "third_party/blink/public/web/web_plugin_container.h"
+#include "third_party/blink/public/web/web_plugin_params.h"
 #include "third_party/blink/public/web/web_security_policy.h"
 #include "url/gurl.h"
 #include "url/url_constants.h"
@@ -58,6 +63,7 @@
 #endif
 
 using content::RenderThread;
+using content::HBBWebPlugin;
 
 namespace android_webview {
 
@@ -216,6 +222,21 @@ void AwContentRendererClient::WebViewCreated(
     bool was_created_by_renderer,
     const url::Origin* outermost_origin) {
   AwRenderViewExt::WebViewCreated(web_view, was_created_by_renderer);
+}
+
+bool AwContentRendererClient::OverrideCreatePlugin(
+  content::RenderFrame* render_frame,
+  const blink::WebPluginParams& params,
+  blink::WebPlugin** plugin) {
+  LOG(INFO) << "AwContentRendererClient::OverrideCreatePlugin mime_type = " << params.mime_type.Utf8();
+
+  if (params.mime_type == "video/x-iptvf-broadcast" ||
+      params.mime_type == "video/x-arib2-broadcast") {
+      *plugin = new HBBWebPlugin(std::move(params));
+      return true;
+  }
+
+  return false;
 }
 
 void AwContentRendererClient::PrepareErrorPage(

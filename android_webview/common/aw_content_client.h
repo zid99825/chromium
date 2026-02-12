@@ -8,6 +8,7 @@
 #include <string_view>
 
 #include "base/compiler_specific.h"
+#include "base/files/file_path.h"
 #include "base/synchronization/lock.h"
 #include "base/task/sequenced_task_runner.h"
 #include "content/public/common/content_client.h"
@@ -24,9 +25,13 @@ namespace android_webview {
 
 class AwContentClient : public content::ContentClient {
  public:
+ 
+  static const base::FilePath::CharType kHBBInternalPluginPath[];
+
   AwContentClient();
   ~AwContentClient() override;
   // ContentClient implementation.
+  void AddPlugins(std::vector<content::ContentPluginInfo>* plugins) override;
   void AddAdditionalSchemes(Schemes* schemes) override;
   std::u16string GetLocalizedString(int message_id) override;
   std::string_view GetDataResource(

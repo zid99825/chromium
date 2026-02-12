@@ -1,0 +1,20 @@
+package cn.com.dragontec.webview;
+
+import android.content.Context;
+
+import org.chromium.android_webview.common.AwResource;
+
+/** Registers resources for the Android webview shell. */
+public class AwDTResourceProvider {
+    private static boolean sInitialized;
+
+    public static void registerResources(Context context) {
+        if (sInitialized) {
+            return;
+        }
+
+        AwResource.setResources(context.getResources());
+
+        sInitialized = true;
+    }
+}

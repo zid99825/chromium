@@ -1,0 +1,50 @@
+# Copyright 2023 The Chromium Authors. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+import("//android_webview/variables.gni")
+import("//build/config/android/rules.gni")
+
+# Upstream and Downstream WebView both have instrumentation tests.
+# These templates enables a shared basis for these test, ensuring that they use
+# the same instrumentation.
+
+# Build the webview_instrumentation_apk with extra dependencies.
+# Args:
+#   deps: extra dependencies to add - platform-specific libraries.
+#   apk_name: Desired apk name.
+template("base_dt_webview_apk") {
+  android_apk(target_name) {
+    apk_name = invoker.apk_name
+    deps = [
+             "//android_webview:android_webview_java",
+             "//android_webview:android_webview_product_config_java",
+             "//android_webview:common_java",
+             "//android_webview:locale_pak_assets",
+             "//dt:base_dt_webview_java",
+             "//dt:draw_fn_impl_java",
+             "//dt:dt_webview_apk_assets",
+             "//dt:dt_webview_apk_resources",
+             "//base:base_java",
+             "//components/embedder_support/android:util_java",
+             "//components/policy/android:policy_java",
+             "//content/public/android:content_java",
+             "//third_party/androidx:androidx_annotation_annotation_java",
+             "//third_party/androidx:androidx_core_core_java",
+             "//third_party/androidx_javascriptengine:javascriptengine_java",
+             "//third_party/jni_zero:jni_zero_java",
+             "//ui/android:ui_java",
+             "//url:gurl_java",
+           ] + invoker.deps
+
+    android_manifest = "//dt/shell/AndroidManifest.xml"
+
+    product_config_java_packages = [ webview_product_config_java_package ]
+
+    shared_libraries =
+        [ "//dt:libdtwebviewchromium" ]
+    srcjar_deps = [ "//dt:libdtwebviewchromium__jni_registration" ]
+
+    command_line_flags_file = "android-webview-command-line"
+  }
+}

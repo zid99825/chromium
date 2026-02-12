@@ -14,6 +14,7 @@
 #include "base/command_line.h"
 #include "base/debug/crash_logging.h"
 #include "base/functional/bind.h"
+#include "base/logging.h"
 #include "base/no_destructor.h"
 #include "base/task/sequenced_task_runner.h"
 #include "components/cdm/common/android_cdm_registration.h"
@@ -21,7 +22,9 @@
 #include "components/services/heap_profiling/public/cpp/profiling_client.h"
 #include "components/version_info/version_info.h"
 #include "content/public/common/cdm_info.h"
+#include "content/public/common/content_plugin_info.h"
 #include "content/public/common/content_switches.h"
+#include "content/public/common/webplugininfo.h"
 #include "gpu/config/gpu_info.h"
 #include "gpu/config/gpu_util.h"
 #include "mojo/public/cpp/bindings/binder_map.h"
@@ -35,6 +38,8 @@
 
 namespace android_webview {
 
+const base::FilePath::CharType AwContentClient::kHBBInternalPluginPath[] = FILE_PATH_LITERAL("internal-hbb-viewer");
+
 AwContentClient::AwContentClient() = default;
 AwContentClient::~AwContentClient() = default;
 
@@ -45,6 +50,26 @@ void AwContentClient::AddAdditionalSchemes(Schemes* schemes) {
   schemes->csp_bypassing_schemes.push_back(
       android_webview::kAndroidWebViewVideoPosterScheme);
   schemes->allow_non_standard_schemes_in_origins = true;
+}
+
+void AwContentClient::AddPlugins(std::vector<content::ContentPluginInfo>* plugins) {
+  LOG(INFO) << "AwContentClient::AddPlugins";
+  static constexpr char kHBBPluginExtension[] = "hbb";
+  static constexpr char kHBBPluginDescription[] = "Hybird Broadcast Browser";
+
+  content::ContentPluginInfo hbb_info;
+  hbb_info.is_internal = true;
+  hbb_info.name = "ISDBHybirdCast";
+  hbb_info.description = "ISDB Hybird Cast Format";
+  hbb_info.path = base::FilePath(AwContentClient::kHBBInternalPluginPath);
+  content::WebPluginMimeType iptvf_mime_type(
+      "video/x-iptvf-broadcast", kHBBPluginExtension, kHBBPluginDescription);
+  content::WebPluginMimeType arib2_mime_type(
+      "video/x-arib2-broadcast", kHBBPluginExtension, kHBBPluginDescription);
+  hbb_info.mime_types.push_back(iptvf_mime_type);
+  hbb_info.mime_types.push_back(arib2_mime_type);
+  plugins->push_back(hbb_info);
+
 }
 
 std::u16string AwContentClient::GetLocalizedString(int message_id) {
