@@ -114,6 +114,8 @@ class ContextManagerGL : public ContextManager {
   typedef EGLBoolean(EGLAPIENTRYP PFNEGLSWAPBUFFERSPROC)(EGLDisplay dpy,
                                                          EGLSurface surface);
   typedef EGLBoolean(EGLAPIENTRYP PFNEGLBINDAPIPROC)(EGLenum api);
+  typedef EGLBoolean(EGLAPIENTRYP PFNEGLGETERRORPROC)();
+
 
   // These bindings could be static, but ContextManager is effectively a
   // singleton so just keeping them as member variables / functions.
@@ -129,6 +131,7 @@ class ContextManagerGL : public ContextManager {
   PFNEGLCREATEWINDOWSURFACEPROC eglCreateWindowSurfaceFn = nullptr;
   PFNEGLDESTROYSURFACEPROC eglDestroySurfaceFn = nullptr;
   PFNGLREADPIXELSPROC glReadPixelsFn = nullptr;
+  PFNEGLGETERRORPROC eglGetErrorFn = nullptr;
 
   template <typename T>
   void AssignProc(T& fn, const char* name) {
@@ -163,6 +166,7 @@ class ContextManagerGL : public ContextManager {
     AssignProc(eglCreateWindowSurfaceFn, "eglCreateWindowSurface");
     AssignProc(eglDestroySurfaceFn, "eglDestroySurface");
     AssignProc(glReadPixelsFn, "glReadPixels");
+    AssignProc(eglGetErrorFn, "eglGetError");
   }
 
   EGLDisplay GetDisplay() {
@@ -246,7 +250,7 @@ class ContextManagerGL : public ContextManager {
   void CurrentFunctorChanged() override {}
 
  private:
-  void MakeCurrent();
+  bool MakeCurrent();
 
   EGLSurface gl_surface_ = nullptr;
   EGLContext gl_context_ = nullptr;
@@ -276,7 +280,11 @@ base::android::ScopedJavaLocalRef<jintArray> ContextManagerGL::Draw(
                               : nullptr;
   }
 
-  MakeCurrent();
+  if (!MakeCurrent()) {
+    LOG(ERROR) << "Draw failed. MakeCurrentFailed";
+    return readback_quadrants ? base::android::ToJavaIntArray(env, results)
+                              : nullptr;
+  }
   AwDrawFn_DrawGLParams params{kAwDrawFnVersion};
   params.width = width;
   params.height = height;
@@ -327,7 +335,10 @@ base::android::ScopedJavaLocalRef<jintArray> ContextManagerGL::Draw(
     results[3] = rgbaToArgb(bytes);
   }
 
-  CHECK(eglSwapBuffersFn(GetDisplay(), gl_surface_));
+  if (!eglSwapBuffersFn(GetDisplay(), gl_surface_)) {
+    EGLint error = eglGetErrorFn();
+    LOG(ERROR) << "eglSwapBuffers failed: 0x" << std::hex << error;
+  }
 
   return readback_quadrants ? base::android::ToJavaIntArray(env, results)
                             : nullptr;
@@ -341,7 +352,11 @@ void ContextManagerGL::DoCreateContext(JNIEnv* env, int width, int height) {
     gl_surface_ = eglCreateWindowSurfaceFn(GetDisplay(), GetConfig(&use_es3),
                                            native_window_.a_native_window(),
                                            &egl_window_attributes[0]);
-    CHECK(gl_surface_);
+    if (gl_surface_ == nullptr) {
+      EGLint error = eglGetErrorFn();
+      LOG(ERROR) << "eglCreateWindowSurfaceFn failed: 0x" << std::hex << error;
+      return;
+    }
   }
 
   {
@@ -350,11 +365,18 @@ void ContextManagerGL::DoCreateContext(JNIEnv* env, int width, int height) {
     context_attributes.push_back(use_es3 ? 3 : 2);
     context_attributes.push_back(EGL_NONE);
 
-    CHECK(eglBindAPIFn(EGL_OPENGL_ES_API));
+    if (!eglBindAPIFn(EGL_OPENGL_ES_API)) {
+      EGLint error = eglGetErrorFn();
+      LOG(ERROR) << "eglBindAPIFn failed: 0x" << std::hex << error;
+      return;
+    }
 
     gl_context_ = eglCreateContextFn(GetDisplay(), GetConfig(&use_es3), nullptr,
                                      context_attributes.data());
-    CHECK(gl_context_);
+    if (gl_context_ == nullptr) {
+      EGLint error = eglGetErrorFn();
+      LOG(ERROR) << "eglCreateContextFn failed: 0x" << std::hex << error;
+    }
   }
   return;
 }
@@ -371,22 +393,37 @@ void ContextManagerGL::DestroyContext() {
     data.functor_callbacks->on_context_destroyed(data.functor, data.data);
   }
 
-  DCHECK(gl_context_);
-  CHECK(eglDestroyContextFn(GetDisplay(), gl_context_));
+  if (gl_context_ != nullptr) {
+    if (!eglDestroyContextFn(GetDisplay(), gl_context_)) {
+       EGLint error = eglGetErrorFn();
+       LOG(ERROR) << "eglDestroyContextFn failed: 0x" << std::hex << error;
+    }
+  }
   gl_context_ = nullptr;
 
-  DCHECK(gl_surface_);
-  CHECK(eglDestroySurfaceFn(GetDisplay(), gl_surface_));
+  if (gl_surface_ != nullptr) {
+    if (!eglDestroySurfaceFn(GetDisplay(), gl_surface_)) {
+       EGLint error = eglGetErrorFn();
+       LOG(ERROR) << "eglDestroySurfaceFn failed: 0x" << std::hex << error;
+    }
+  }
   gl_surface_ = nullptr;
 
   native_window_ = nullptr;
   java_surface_ = nullptr;
 }
 
-void ContextManagerGL::MakeCurrent() {
-  DCHECK(gl_surface_);
-  DCHECK(gl_context_);
-  CHECK(eglMakeCurrentFn(GetDisplay(), gl_surface_, gl_surface_, gl_context_));
+bool ContextManagerGL::MakeCurrent() {
+  if (!gl_surface_ || !gl_context_) {
+    return false;
+  }
+
+  if (!eglMakeCurrentFn(GetDisplay(), gl_surface_, gl_surface_, gl_context_)) {
+    EGLint error = eglGetErrorFn();
+    LOG(ERROR) << "eglMakeCurrent failed! Error: 0x" << std::hex << error;
+    return false;
+  }
+  return true;
 }
 
 class VkFunctorDrawHandler : public SkDrawable::GpuDrawHandler {
