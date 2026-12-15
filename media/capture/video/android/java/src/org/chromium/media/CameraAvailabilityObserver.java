@@ -5,15 +5,18 @@
 package org.chromium.media;
 
 import android.content.Context;
-import android.content.pm.PackageManager;
 import android.hardware.camera2.CameraManager;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.IBinder;
+
+import java.lang.reflect.Method;
 
 import org.jni_zero.CalledByNative;
 import org.jni_zero.JNINamespace;
 import org.jni_zero.NativeMethods;
 
+import org.chromium.base.Log;
 import org.chromium.base.ContextUtils;
 import org.chromium.build.annotations.NullMarked;
 
@@ -25,6 +28,27 @@ import org.chromium.build.annotations.NullMarked;
 @JNINamespace("media")
 @NullMarked
 class CameraAvailabilityObserver extends CameraManager.AvailabilityCallback {
+    private static final String TAG = "CameraAvailabilityObserver";
+
+    private static Boolean sHasCameraService = null;
+    private static boolean isCameraServiceAvailable() {
+        if (sHasCameraService != null) {
+            return sHasCameraService;
+        }
+        try {
+            Class<?> smClass = Class.forName("android.os.ServiceManager");
+            Method checkServiceMethod = smClass.getMethod("checkService", String.class);
+            IBinder binder = (IBinder) checkServiceMethod.invoke(null, "media.camera");
+            sHasCameraService = (binder != null);
+        } catch (Exception e) {
+            // 反射失败（如受限于非 SDK 接口限制）时降级放行，保持原有行为
+            Log.w(TAG, "Failed to check media.camera service", e);
+            sHasCameraService = true;
+        }
+        return sHasCameraService;
+    }
+
+
     /**
      * Creates a new CameraAvailabilityObserver object.
      *
@@ -55,9 +79,8 @@ class CameraAvailabilityObserver extends CameraManager.AvailabilityCallback {
     /** Starts observing camera availability changes. */
     @CalledByNative
     public void startObservation() {
-        PackageManager pm = ContextUtils.getApplicationContext().getPackageManager();
-        if (!pm.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) {
-            // If the device has no camera, we don't need to observe camera availability changes.
+        if (!isCameraServiceAvailable()) {
+            Log.i(TAG, "startObservation: no camera service");
             return;
         }
         mCameraManager.registerAvailabilityCallback(this, mObservationThreadHandler);
@@ -66,11 +89,6 @@ class CameraAvailabilityObserver extends CameraManager.AvailabilityCallback {
     /** Stops observing camera availability changes. */
     @CalledByNative
     public void stopObservation() {
-        PackageManager pm = ContextUtils.getApplicationContext().getPackageManager();
-        if (!pm.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) {
-            // If the device has no camera, we don't need to observe camera availability changes.
-            return;
-        }
         synchronized (mNativeCameraAvailabilityObserverLock) {
             mNativeCameraAvailabilityObserver = 0;
         }
