@@ -677,6 +677,10 @@ HTMLPlugInElement::ObjectContentType HTMLPlugInElement::GetObjectContentType()
                                      : ObjectContentType::kImage;
   }
 
+  if (MIMETypeRegistry::IsHBBTvMIMEType(mime_type)) {
+    return ObjectContentType::kPlugin;
+  }
+
   if (plugin_supports_mime_type)
     return ObjectContentType::kPlugin;
   if (MIMETypeRegistry::IsSupportedNonImageMIMEType(mime_type))
