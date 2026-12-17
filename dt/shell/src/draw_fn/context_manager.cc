@@ -117,7 +117,11 @@ base::android::ScopedJavaLocalRef<jintArray> ContextManagerGL::Draw(
                               : nullptr;
   }
 
-  fake_hwui_context_.MakeCurrent();
+  if (!fake_hwui_context_.MakeCurrent()) {
+    LOG(ERROR) << "Failed to make context current.";
+    return readback_quadrants ? base::android::ToJavaIntArray(env, results)
+                              : nullptr;
+  }
   AwDrawFn_DrawGLParams params{kAwDrawFnVersion};
   params.width = width;
   params.height = height;
@@ -162,7 +166,9 @@ base::android::ScopedJavaLocalRef<jintArray> ContextManagerGL::Draw(
         fake_hwui_context_.ReadPixel(quarter_width * 3, quarter_height);
   }
 
-  fake_hwui_context_.SwapBuffers();
+  if (!fake_hwui_context_.SwapBuffers()) {
+    LOG(ERROR) << "Failed to swap buffers.";
+  }
 
   return readback_quadrants ? base::android::ToJavaIntArray(env, results)
                             : nullptr;
@@ -624,7 +630,10 @@ void ContextManager::CreateContext(
   }
 
   native_window_ = gl::ScopedANativeWindow(java_surface_);
-  CHECK(native_window_);
+  if (!native_window_) {
+    LOG(ERROR) << "Failed to acquire ANativeWindow from surface.";
+    return;
+  }
 
   DoCreateContext(env, width, height);
 }

@@ -28,9 +28,9 @@ class FakeHWUIGLContext {
   void CreateOffscreenContext(int width, int height);
   void DestroyContext();
   bool HaveContext();
-  void MakeCurrent();
+  bool MakeCurrent();
   int ReadPixel(int x, int y);
-  void SwapBuffers();
+  bool SwapBuffers();
 
  private:
   // TODO(penghuang): remove those proc types when EGL header is updated to 1.5.
@@ -72,6 +72,7 @@ class FakeHWUIGLContext {
   typedef EGLBoolean(EGLAPIENTRYP PFNEGLSWAPBUFFERSPROC)(EGLDisplay dpy,
                                                          EGLSurface surface);
   typedef EGLBoolean(EGLAPIENTRYP PFNEGLBINDAPIPROC)(EGLenum api);
+  typedef EGLBoolean(EGLAPIENTRYP PFNEGLGETERRORPROC)();
 
   template <typename T>
   void AssignProc(T& fn, const char* name) {
@@ -97,6 +98,7 @@ class FakeHWUIGLContext {
   PFNEGLCREATEPBUFFERSURFACEPROC eglCreatePbufferSurfaceFn = nullptr;
   PFNEGLDESTROYSURFACEPROC eglDestroySurfaceFn = nullptr;
   PFNGLREADPIXELSPROC glReadPixelsFn = nullptr;
+  PFNEGLGETERRORPROC eglGetErrorFn = nullptr;
 
   EGLSurface gl_surface_ = nullptr;
   EGLContext gl_context_ = nullptr;

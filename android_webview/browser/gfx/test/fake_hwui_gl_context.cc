@@ -20,7 +20,7 @@ FakeHWUIGLContext::FakeHWUIGLContext() {
 }
 
 FakeHWUIGLContext::~FakeHWUIGLContext() {
-  if (gl_context_) {
+  if (gl_context_ || gl_surface_) {
     DestroyContext();
   }
 }
@@ -30,7 +30,13 @@ void FakeHWUIGLContext::CreateOffscreenContext(int width, int height) {
                                                 height, EGL_NONE};
   gl_surface_ = eglCreatePbufferSurfaceFn(GetDisplay(), GetConfig(),
                                           &egl_surface_attributes[0]);
-  CHECK(gl_surface_);
+
+  if (!gl_surface_) {
+    EGLint error = eglGetErrorFn();
+    LOG(ERROR) << "eglCreatePbufferSurface failed! Error: 0x" << std::hex
+               << error;
+    return;
+  }
 
   CreateContextImpl();
 }
@@ -40,7 +46,11 @@ void FakeHWUIGLContext::CreateWindowContext(ANativeWindow* a_native_window) {
   egl_window_attributes.push_back(EGL_NONE);
   gl_surface_ = eglCreateWindowSurfaceFn(
       GetDisplay(), GetConfig(), a_native_window, &egl_window_attributes[0]);
-  CHECK(gl_surface_);
+  if (!gl_surface_) {
+    EGLint error = eglGetErrorFn();
+    LOG(ERROR) << "eglCreateWindowSurface failed! Error: 0x" << std::hex << error;
+    return;
+  }
 
   CreateContextImpl();
 }
@@ -49,31 +59,52 @@ void FakeHWUIGLContext::CreateContextImpl() {
   std::vector<EGLint> context_attributes = {EGL_CONTEXT_CLIENT_VERSION, 3,
                                             EGL_NONE};
 
-  CHECK(eglBindAPIFn(EGL_OPENGL_ES_API));
+  if (!eglBindAPIFn(EGL_OPENGL_ES_API)) {
+    EGLint error = eglGetErrorFn();
+    LOG(ERROR) << "eglBindAPI failed! Error: 0x" << std::hex << error;
+    return;
+  }
 
   gl_context_ = eglCreateContextFn(GetDisplay(), GetConfig(), nullptr,
                                    context_attributes.data());
-  CHECK(gl_context_);
+  if (!gl_context_) {
+    EGLint error = eglGetErrorFn();
+    LOG(ERROR) << "eglCreateContext failed! Error: 0x" << std::hex << error;
+  }
 }
 
 void FakeHWUIGLContext::DestroyContext() {
-  DCHECK(gl_context_);
-  CHECK(eglDestroyContextFn(GetDisplay(), gl_context_));
-  gl_context_ = nullptr;
+  if (gl_context_) {
+    if (!eglDestroyContextFn(GetDisplay(), gl_context_)) {
+      EGLint error = eglGetErrorFn();
+      LOG(ERROR) << "eglDestroyContext failed! Error: 0x" << std::hex << error;
+    }
+    gl_context_ = nullptr;
+  }
 
-  DCHECK(gl_surface_);
-  CHECK(eglDestroySurfaceFn(GetDisplay(), gl_surface_));
-  gl_surface_ = nullptr;
+  if (gl_surface_) {
+    if (!eglDestroySurfaceFn(GetDisplay(), gl_surface_)) {
+      EGLint error = eglGetErrorFn();
+      LOG(ERROR) << "eglDestroySurface failed! Error: 0x" << std::hex << error;
+    }
+    gl_surface_ = nullptr;
+  }
 }
 
 bool FakeHWUIGLContext::HaveContext() {
-  return !!gl_context_;
+  return !!gl_context_ && !!gl_surface_;
 }
 
-void FakeHWUIGLContext::MakeCurrent() {
-  DCHECK(gl_surface_);
-  DCHECK(gl_context_);
-  CHECK(eglMakeCurrentFn(GetDisplay(), gl_surface_, gl_surface_, gl_context_));
+bool FakeHWUIGLContext::MakeCurrent() {
+  if (!gl_context_ || !gl_surface_) {
+    return false;
+  }
+  if (!eglMakeCurrentFn(GetDisplay(), gl_surface_, gl_surface_, gl_context_)) {
+    EGLint error = eglGetErrorFn();
+    LOG(ERROR) << "eglMakeCurrent failed! Error: 0x" << std::hex << error;
+    return false;
+  }
+  return true;
 }
 
 int FakeHWUIGLContext::ReadPixel(int x, int y) {
@@ -83,8 +114,16 @@ int FakeHWUIGLContext::ReadPixel(int x, int y) {
          ((bytes[1]) & 0xff) << 8 | ((bytes[2]) & 0xff);
 }
 
-void FakeHWUIGLContext::SwapBuffers() {
-  CHECK(eglSwapBuffersFn(GetDisplay(), gl_surface_));
+bool FakeHWUIGLContext::SwapBuffers() {
+  if (!gl_surface_) {
+    return false;
+  }
+  if (!eglSwapBuffersFn(GetDisplay(), gl_surface_)) {
+    EGLint error = eglGetErrorFn();
+    LOG(ERROR) << "eglSwapBuffers failed! Error: 0x" << std::hex << error;
+    return false;
+  }
+  return true;
 }
 
 void FakeHWUIGLContext::InitializeGLBindings() {
@@ -116,6 +155,7 @@ void FakeHWUIGLContext::InitializeGLBindings() {
   AssignProc(eglCreatePbufferSurfaceFn, "eglCreatePbufferSurface");
   AssignProc(eglDestroySurfaceFn, "eglDestroySurface");
   AssignProc(glReadPixelsFn, "glReadPixels");
+  AssignProc(eglGetErrorFn, "eglGetError");
 }
 
 EGLDisplay FakeHWUIGLContext::GetDisplay() {
